@@ -1,0 +1,68 @@
+name: Master Android Build
+
+on:
+  workflow_call:
+    inputs:
+      gradle-tasks:
+        description: 'Gradle tasks to execute'
+        required: false
+        type: string
+        default: 'assembleDebug'
+      java-version:
+        description: 'JDK version required by AGP'
+        required: false
+        type: string
+        default: '21' # Recommended for Android 16 / modern AGP
+      artifact-path:
+        description: 'Path to generated APK/AAB'
+        required: false
+        type: string
+        default: 'app/build/outputs/apk/debug/*.apk'
+      upload-artifact:
+        description: 'Whether to upload the build output'
+        required: false
+        type: boolean
+        default: true
+    secrets:
+      # Optional: Add signing keys or API keys here if needed across apps
+      KEYSTORE_BASE64:
+        required: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout App Repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: ${{ inputs.java-version }}
+
+      - name: Accept Android SDK Licenses
+        # Allows AGP to auto-download Android 16 (API 36) without setup-android/sdkmanager
+        run: |
+          mkdir -p "$ANDROID_HOME/licenses"
+          echo -e "\n24333f8a63b6825ea9c5514f83c2829b004d1fee" > "$ANDROID_HOME/licenses/android-sdk-license"
+          echo -e "\n84831b9409646a918e30573bab4c9c91346d8abd" > "$ANDROID_HOME/licenses/android-sdk-preview-license"
+
+      - name: Setup Gradle & Caching
+        # Automatically validates gradlew, caches dependencies, and configures execution
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Execute Gradle Tasks
+        # Makes gradlew executable safely and runs requested tasks
+        run: |
+          chmod +x ./gradlew
+          ./gradlew ${{ inputs.gradle-tasks }}
+
+      - name: Upload Build Artifact
+        if: ${{ inputs.upload-artifact }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-outputs
+          path: ${{ inputs.artifact-path }}
+          if-no-files-found: warn
