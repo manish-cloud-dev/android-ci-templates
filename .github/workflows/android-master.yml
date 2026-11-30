@@ -8,11 +8,21 @@ on:
         required: false
         type: string
         default: 'assembleDebug'
+      gradle-version:
+        description: 'Gradle version to use if gradlew is missing from repo'
+        required: false
+        type: string
+        default: '8.11.1'
+      working-directory:
+        description: 'Directory containing the Android project'
+        required: false
+        type: string
+        default: '.'
       java-version:
         description: 'JDK version required by AGP'
         required: false
         type: string
-        default: '21' # Recommended for Android 16 / modern AGP
+        default: '21'
       artifact-path:
         description: 'Path to generated APK/AAB'
         required: false
@@ -24,7 +34,6 @@ on:
         type: boolean
         default: true
     secrets:
-      # Optional: Add signing keys or API keys here if needed across apps
       KEYSTORE_BASE64:
         required: false
 
@@ -50,12 +59,15 @@ jobs:
           echo -e "\n84831b9409646a918e30573bab4c9c91346d8abd" > "$ANDROID_HOME/licenses/android-sdk-preview-license"
 
       - name: Setup Gradle & Caching
-        # Automatically validates gradlew, caches dependencies, and configures execution
         uses: gradle/actions/setup-gradle@v4
 
       - name: Execute Gradle Tasks
-        # Makes gradlew executable safely and runs requested tasks
+        working-directory: ${{ inputs.working-directory }}
         run: |
+          if [ ! -f ./gradlew ]; then
+            echo "gradlew not found — generating wrapper (Gradle ${{ inputs.gradle-version }})..."
+            gradle wrapper --gradle-version ${{ inputs.gradle-version }}
+          fi
           chmod +x ./gradlew
           ./gradlew ${{ inputs.gradle-tasks }}
 
