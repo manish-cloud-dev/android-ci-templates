@@ -23,6 +23,10 @@ on:
         required: false
         type: string
         default: '21'
+      artifact-name:        # <-- Exact key name to use in your app .yml
+        required: false
+        type: string
+        default: 'build-outputs'
       artifact-path:
         description: 'Path to generated APK/AAB'
         required: false
