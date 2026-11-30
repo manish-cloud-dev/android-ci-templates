@@ -12,6 +12,7 @@ jobs:
     # Replace 'your-username' with your actual GitHub username or org
     uses: manish-cloud-dev/android-ci-templates/.github/workflows/android-master.yml@main
     with:
+      artifact-name: YorAppName-Debug-APK
       gradle-tasks: 'testDebugUnitTest assembleDebug'
       artifact-path: 'app/build/outputs/apk/debug/app-debug.apk'
     # secrets: inherit  # Uncomment if you pass signing secrets
